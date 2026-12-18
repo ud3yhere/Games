@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DROPZONE — 3D Connect Four</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+:root{--bg:#090d13;--panel:#111923;--line:#243140;--muted:#8291a2;--text:#edf3f8;--cyan:#56d8e8;--coral:#ff765f;--gold:#f6c96b}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:'Space Grotesk',sans-serif}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 40%,#18304155,transparent 55%),linear-gradient(130deg,#0b121b,#080b10 70%)}
+#app{position:relative;width:100%;height:100%;display:grid;grid-template-rows:auto 1fr auto;isolation:isolate}
+header{z-index:2;display:flex;align-items:center;justify-content:space-between;padding:22px clamp(18px,4vw,54px);border-bottom:1px solid #ffffff0d}
+.brand{display:flex;align-items:center;gap:12px}.mark{width:32px;height:32px;border:1px solid #56d8e877;border-radius:9px;display:grid;place-items:center;color:var(--cyan);font:500 16px 'DM Mono';box-shadow:0 0 24px #56d8e81b}
+.brand strong{letter-spacing:.16em;font-size:13px}.brand small{display:block;color:var(--muted);font:10px 'DM Mono';letter-spacing:.1em;margin-top:3px}
+.top-right{display:flex;align-items:center;gap:18px;color:var(--muted);font:10px 'DM Mono';letter-spacing:.1em}.live{display:flex;align-items:center;gap:7px}.dot{width:6px;height:6px;border-radius:50%;background:#6ce0a4;box-shadow:0 0 10px #6ce0a4}
+main{min-height:0;display:grid;grid-template-columns:minmax(220px,280px) minmax(0,1fr) minmax(220px,280px);gap:clamp(10px,2vw,28px);padding:18px clamp(14px,3vw,42px) 10px;align-items:stretch}
+.side{display:flex;flex-direction:column;gap:14px;min-height:0}
+.eyebrow{font:10px 'DM Mono';letter-spacing:.16em;color:var(--muted);text-transform:uppercase}
+.card{background:linear-gradient(145deg,#141e29eF,#0e151eF2);border:1px solid var(--line);border-radius:15px;padding:17px;box-shadow:0 14px 40px #0002}
+.card h2{font-size:14px;margin:7px 0 4px;font-weight:600}.sub{font-size:11px;color:var(--muted);line-height:1.55}
+.player{display:flex;align-items:center;gap:11px;margin-top:15px}.avatar{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font:13px 'DM Mono';border:1px solid}
+.avatar.you{color:var(--cyan);border-color:#56d8e866;background:#56d8e812}.avatar.cpu{color:var(--coral);border-color:#ff765f66;background:#ff765f12}
+.player b{font-size:12px;display:block}.player small{font:10px 'DM Mono';color:var(--muted);display:block;margin-top:3px}
+.pip{margin-left:auto;width:7px;height:7px;border-radius:50%;background:#435262}.pip.active{background:#6ce0a4;box-shadow:0 0 9px #6ce0a4}
+.score-row{display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:1px solid #ffffff0c;font:11px 'DM Mono';color:var(--muted)}.score-row:last-child{border:0;padding-bottom:0}.score-row strong{color:var(--text);font-size:16px}
+#stage{position:relative;min-width:0;min-height:0;border:1px solid #263747;border-radius:20px;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,#152d3b 0%,#0b151f 55%,#091018 100%);box-shadow:inset 0 0 70px #0006,0 24px 80px #0005}
+#stage:after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:20px;box-shadow:inset 0 0 0 1px #ffffff08}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#hint{position:absolute;left:18px;top:16px;color:#8ea3b5;font:9px 'DM Mono';letter-spacing:.12em;pointer-events:none}
+#turn-banner{position:absolute;top:14px;right:16px;border:1px solid #ffffff1a;border-radius:99px;padding:7px 11px;background:#0a111bc9;color:var(--cyan);font:9px 'DM Mono';letter-spacing:.1em;pointer-events:none}
+#toast{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;opacity:0;transition:opacity .25s;background:#0b131de8;border:1px solid #ffffff22;border-radius:18px;padding:20px 28px;min-width:190px;backdrop-filter:blur(14px)}
+#toast.show{opacity:1}#toast strong{display:block;font-size:22px;letter-spacing:.04em}#toast span{display:block;color:var(--muted);font:10px 'DM Mono';margin-top:6px;letter-spacing:.1em}
+.stat{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.stat div{background:#0a121b;border:1px solid #ffffff0d;border-radius:10px;padding:11px}.stat small{display:block;color:var(--muted);font:9px 'DM Mono';letter-spacing:.1em}.stat strong{display:block;font:17px 'DM Mono';margin-top:6px}
+.control{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #ffffff0c;font-size:11px}.control:last-child{border:0}.control span{color:var(--muted)}
+select{background:#0b141e;border:1px solid #344655;border-radius:8px;color:var(--text);padding:7px 9px;font:10px 'DM Mono';outline:none}
+button{cursor:pointer;border:0;font:600 11px 'Space Grotesk';transition:transform .15s,background .15s}
+button:active{transform:scale(.97)}.primary{width:100%;padding:12px;border-radius:10px;background:var(--cyan);color:#071117;margin-top:13px}.primary:hover{background:#85eaf4}
+.secondary{padding:9px 12px;border:1px solid #344655;background:#101a25;color:#c5d1dc;border-radius:9px}.secondary:hover{background:#1a2937}
+footer{z-index:2;display:flex;align-items:center;justify-content:space-between;padding:12px clamp(18px,4vw,54px);border-top:1px solid #ffffff0d;color:var(--muted);font:9px 'DM Mono';letter-spacing:.08em}
+.keys{display:flex;gap:14px}.key{color:#a9bac8}.key kbd{border:1px solid #394957;border-radius:4px;padding:2px 5px;color:#e3edf4;margin-right:4px}
+@media(max-width:850px){main{grid-template-columns:1fr;grid-template-rows:auto minmax(300px,1fr) auto;overflow:auto}.side{display:grid;grid-template-columns:1fr 1fr}.side .card{padding:13px}#stage{min-height:340px;grid-row:2}.left{grid-row:1}.right{grid-row:3}header{padding:14px 18px}footer{padding:10px 18px}.top-right .hide-mobile{display:none}}
+@media(max-width:520px){main{gap:9px;padding:10px}.side{gap:9px}.card{padding:12px}.side .card h2{font-size:12px}.sub{font-size:10px}.side .card:last-child{display:none}.keys{display:none}#stage{min-height:330px}}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <div class="brand"><div class="mark">D/</div><div><strong>DROPZONE</strong><small>TACTICAL GRID · 3D EDITION</small></div></div>
+  <div class="top-right"><span class="live"><i class="dot"></i> SYSTEM ONLINE</span><span class="hide-mobile">BUILD 01.26</span></div>
+</header>
+<main>
+  <aside class="side left">
+    <section class="card">
+      <div class="eyebrow">Match status / 01</div><h2 id="status-title">Your move.</h2><div class="sub" id="status-copy">Choose a column. Connect four discs to win.</div>
+      <div class="player"><div class="avatar you">01</div><div><b>You</b><small>CYAN · HUMAN</small></div><i class="pip active" id="you-pip"></i></div>
+      <div class="player"><div class="avatar cpu">AI</div><div><b>Gridmind</b><small>CORAL · COMPUTER</small></div><i class="pip" id="cpu-pip"></i></div>
+    </section>
+    <section class="card">
+      <div class="eyebrow">Match record / 02</div>
+      <div class="score-row"><span>YOUR WINS</span><strong id="wins">0</strong></div>
+      <div class="score-row"><span>GRIDMIND WINS</span><strong id="losses">0</strong></div>
+      <div class="score-row"><span>DRAWS</span><strong id="draws">0</strong></div>
+    </section>
+  </aside>
+  <section id="stage">
+    <div id="hint">HOVER A COLUMN · CLICK TO DROP</div><div id="turn-banner">YOUR TURN</div>
+    <div id="toast"><strong>YOU WIN</strong><span>FOUR IN A ROW</span></div>
+  </section>
+  <aside class="side right">
+    <section class="card">
+      <div class="eyebrow">Game telemetry / 03</div><h2>Live analysis</h2><div class="sub">A small readout of the current board state.</div>
+      <div class="stat"><div><small>EMPTY SLOTS</small><strong id="empty">42</strong></div><div><small>MOVES MADE</small><strong id="moves">0</strong></div></div>
+      <div class="control"><span>Difficulty</span><select id="difficulty"><option value="1">Casual</option><option value="3" selected>Focused</option><option value="5">Ruthless</option></select></div>
+      <div class="control"><span>Camera</span><select id="camera"><option value="angled" selected>Angled</option><option value="front">Front view</option></select></div>
+      <button class="primary" id="restart">NEW MATCH ↗</button>
+    </section>
+    <section class="card">
+      <div class="eyebrow">How to play / 04</div><h2>Own the line.</h2><div class="sub">Drop discs into any column. First to connect four horizontally, vertically, or diagonally wins.</div>
+      <div class="sub" style="margin-top:12px;color:#b6c5d1">Tip: block the computer before it completes a line. The center columns offer more ways to connect.</div>
+    </section>
+  </aside>
+</main>
+<footer><span>DROPZONE © 2026 · THINK AHEAD.</span><div class="keys"><span class="key"><kbd>1–7</kbd> DROP</span><span class="key"><kbd>R</kbd> RESTART</span><span class="key"><kbd>DRAG</kbd> ORBIT</span></div><span>THREE.JS / WEBGL</span></footer>
+</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+
+const stage=document.querySelector('#stage');
+const scene=new THREE.Scene();
+scene.fog=new THREE.FogExp2(0x09131d,.035);
+const camera=new THREE.PerspectiveCamera(34,1,.1,100);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.15;
+stage.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0x9fd9ed,0x101522,2.0));
+const keyLight=new THREE.DirectionalLight(0xffffff,2.2);keyLight.position.set(-5,8,7);scene.add(keyLight);
+const cyanLight=new THREE.PointLight(0x38d9ee,30,18);cyanLight.position.set(-4,1,4);scene.add(cyanLight);
+const coralLight=new THREE.PointLight(0xff765f,22,16);coralLight.position.set(5,3,-2);scene.add(coralLight);
+
+const boardGroup=new THREE.Group();scene.add(boardGroup);
+const W=7,H=6,SP=1.02,R=.39;
+const boardMat=new THREE.MeshStandardMaterial({color:0x142b3b,metalness:.62,roughness:.3});
+const edgeMat=new THREE.MeshStandardMaterial({color:0x29485b,metalness:.72,roughness:.25});
+const holeMat=new THREE.MeshStandardMaterial({color:0x07121c,metalness:.15,roughness:.7});
+const discMats=[
+ new THREE.MeshStandardMaterial({color:0x36d4e8,metalness:.35,roughness:.22,emissive:0x0a8298,emissiveIntensity:.65}),
+ new THREE.MeshStandardMaterial({color:0xff715d,metalness:.3,roughness:.24,emissive:0x9d2c20,emissiveIntensity:.5})
+];
+const discGeo=new THREE.CylinderGeometry(R,R,.16,48);
+const holeGeo=new THREE.CylinderGeometry(.425,.425,.08,48);
+const discMeshes=Array.from({length:H},()=>Array(W).fill(null));
+const slots=[];
+const boardWidth=(W-1)*SP+1.12,boardHeight=(H-1)*SP+1.1;
+const back=new THREE.Mesh(new THREE.BoxGeometry(boardWidth+.42,boardHeight+.42,.42),boardMat);
+back.position.set(0,0,-.34);boardGroup.add(back);
+const frame=new THREE.Mesh(new THREE.BoxGeometry(boardWidth+.58,boardHeight+.58,.13),edgeMat);
+frame.position.set(0,0,-.59);boardGroup.add(frame);
+for(let r=0;r<H;r++)for(let c=0;c<W;c++){
+ const x=(c-(W-1)/2)*SP,y=(r-(H-1)/2)*SP;
+ const hole=new THREE.Mesh(holeGeo,holeMat);hole.rotation.x=Math.PI/2;hole.position.set(x,y,-.105);boardGroup.add(hole);
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(.423,.018,8,48),edgeMat);ring.position.set(x,y,-.055);boardGroup.add(ring);
+ slots.push({x,y,r,c});
+}
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:0x08111a,roughness:.9,metalness:.1}));
+floor.rotation.x=-Math.PI/2;floor.position.y=-4.3;floor.position.z=-3;scene.add(floor);
+
+// Fine starfield, kept behind the board.
+const starGeo=new THREE.BufferGeometry(),starCount=650,starPos=new Float32Array(starCount*3);
+for(let i=0;i<starCount;i++){starPos[i*3]=(Math.random()-.5)*38;starPos[i*3+1]=(Math.random()-.5)*24;starPos[i*3+2]=-8-Math.random()*22}
+starGeo.setAttribute('position',new THREE.BufferAttribute(starPos,3));
+const stars=new THREE.Points(starGeo,new THREE.PointsMaterial({color:0x8db9cc,size:.035,transparent:true,opacity:.65}));
+scene.add(stars);
+
+const board=Array.from({length:H},()=>Array(W).fill(0));
+let turn=1,locked=false,gameOver=false,hoverCol=-1,moveCount=0;
+let wins=0,losses=0,draws=0;
+const discGroup=new THREE.Group();scene.add(discGroup);
+const preview=new THREE.Mesh(new THREE.TorusGeometry(.42,.035,10,48),new THREE.MeshBasicMaterial({color:0x56d8e8,transparent:true,opacity:.9}));
+preview.visible=false;scene.add(preview);
+const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
+const hitPlane=new THREE.Plane(new THREE.Vector3(0,0,1),0);
+let drag=false,lastX=0,lastY=0,rotY=0,rotX=0.08;
+const clock=new THREE.Clock();
+
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();const mobile=w<650;camera.position.set(0,mobile?1.2:1.0,mobile?15.7:14.4);camera.lookAt(0,0,0)}
+window.addEventListener('resize',resize);resize();
+function setCamera(){if(document.querySelector('#camera').value==='front'){rotY=0;rotX=0;camera.position.set(0,0,16)}else{camera.position.set(0,1.1,14.5);rotY=-.12;rotX=.07}camera.lookAt(0,0,0)}
+document.querySelector('#camera').addEventListener('change',setCamera);
+
+function updateHUD(){
+ document.querySelector('#empty').textContent=42-moveCount;
+ document.querySelector('#moves').textContent=moveCount;
+ document.querySelector('#wins').textContent=wins;
+ document.querySelector('#losses').textContent=losses;
+ document.querySelector('#draws').textContent=draws;
+ document.querySelector('#turn-banner').textContent=gameOver?'MATCH COMPLETE':turn===1?'YOUR TURN':'GRIDMIND THINKING';
+ document.querySelector('#turn-banner').style.color=turn===1?'#56d8e8':'#ff927f';
+ document.querySelector('#you-pip').classList.toggle('active',turn===1&&!gameOver);
+ document.querySelector('#cpu-pip').classList.toggle('active',turn===2&&!gameOver);
+}
+function setStatus(title,copy){document.querySelector('#status-title').textContent=title;document.querySelector('#status-copy').textContent=copy}
+function showToast(title,sub){const t=document.querySelector('#toast');t.querySelector('strong').textContent=title;t.querySelector('span').textContent=sub;t.classList.add('show')}
+function hideToast(){document.querySelector('#toast').classList.remove('show')}
+function makeDisc(player,x,y,z=0){
+ const mesh=new THREE.Mesh(discGeo,discMats[player-1]);mesh.rotation.x=Math.PI/2;mesh.position.set(x,y,z);
+ const bevel=new THREE.Mesh(new THREE.TorusGeometry(.335,.018,8,40),new THREE.MeshStandardMaterial({color:player===1?0x9af5ff:0xffc0a8,metalness:.5,roughness:.25}));
+ bevel.position.z=.09;mesh.add(bevel);discGroup.add(mesh);return mesh;
+}
+function landingRow(col){for(let r=0;r<H;r++)if(!board[r][col])return r;return -1}
+function drop(col,player,animate=true){
+ const row=landingRow(col);if(row<0)return false;
+ board[row][col]=player;moveCount++;
+ const x=(col-3)*SP,y=(row-2.5)*SP;
+ const mesh=makeDisc(player,x,4.5,.12);discMeshes[row][col]=mesh;
+ if(animate){mesh.userData.targetY=y;mesh.userData.falling=true;mesh.position.y=4.5}
+ else mesh.position.y=y;
+ updateHUD();return {row,col};
+}
+function linesFrom(r,c,p){
+ const dirs=[[1,0],[0,1],[1,1],[1,-1]];
+ for(const [dr,dc] of dirs){
+  const line=[[r,c]];
+  for(const sign of [-1,1]){let rr=r+dr*sign,cc=c+dc*sign;while(rr>=0&&rr<H&&cc>=0&&cc<W&&board[rr][cc]===p){line.push([rr,cc]);rr+=dr*sign;cc+=dc*sign}}
+  if(line.length>=4)return line;
+ }
+ return null;
+}
+function finish(player,line){
+ gameOver=true;locked=true;
+ if(player===1){wins++;setStatus('You took it.','A clean line. The gridmind has been outplayed.');showToast('YOU WIN','FOUR IN A ROW · NICE WORK')}
+ else if(player===2){losses++;setStatus('Gridmind wins.','The computer found the opening. Run it back.');showToast('GRIDMIND WINS','THE MACHINE FOUND A LINE')}
+ else{draws++;setStatus('Dead even.','No spaces left. Neither side blinked.');showToast('DRAW','THE BOARD IS FULL')}
+ if(line)line.forEach(([r,c])=>{const m=discMeshes[r][c];if(m)m.userData.winning=true});
+ updateHUD();
+}
+function afterMove(player,r,c){
+ const line=linesFrom(r,c,player);
+ if(line){finish(player,line);return true}
+ if(moveCount===42){finish(0);return true}
+ return false;
+}
+function evaluate(b){
+ let score=0;
+ // Center control matters because it creates more possible four-in-a-row lines.
+ for(let r=0;r<H;r++)if(b[r][3]===2)score+=5;else if(b[r][3]===1)score-=5;
+ const windows=[];
+ for(let r=0;r<H;r++)for(let c=0;c<W;c++){
+  if(c<=W-4)windows.push([[r,c],[r,c+1],[r,c+2],[r,c+3]]);
+  if(r<=H-4)windows.push([[r,c],[r+1,c],[r+2,c],[r+3,c]]);
+  if(r<=H-4&&c<=W-4)windows.push([[r,c],[r+1,c+1],[r+2,c+2],[r+3,c+3]]);
+  if(r<=H-4&&c>=3)windows.push([[r,c],[r+1,c-1],[r+2,c-2],[r+3,c-3]]);
+ }
+ for(const w of windows){let cpu=0,you=0,empty=0;for(const [r,c] of w){if(b[r][c]===2)cpu++;else if(b[r][c]===1)you++;else empty++}
+  if(cpu===4)score+=100000;else if(cpu===3&&empty===1)score+=100;else if(cpu===2&&empty===2)score+=12;
+  if(you===4)score-=100000;else if(you===3&&empty===1)score-=120;else if(you===2&&empty===2)score-=10;
+ }
+ return score;
+}
+function cloneBoard(b){return b.map(row=>row.slice())}
+function legalCols(b){return [3,2,4,1,5,0,6].filter(c=>b[H-1][c]===0)}
+function minimax(b,depth,alpha,beta,maximizing){
+ const cols=legalCols(b);if(depth===0||!cols.length)return [evaluate(b),null];
+ if(maximizing){let best=-Infinity,bestCol=cols[0];for(const c of cols){const r=landingRowFor(b,c);b[r][c]=2;const s=minimax(b,depth-1,alpha,beta,false)[0];b[r][c]=0;if(s>best){best=s;bestCol=c}alpha=Math.max(alpha,best);if(beta<=alpha)break}return [best,bestCol]}
+ let best=Infinity,bestCol=cols[0];for(const c of cols){const r=landingRowFor(b,c);b[r][c]=1;const s=minimax(b,depth-1,alpha,beta,true)[0];b[r][c]=0;if(s<best){best=s;bestCol=c}beta=Math.min(beta,best);if(beta<=alpha)break}return [best,bestCol];
+}
+function landingRowFor(b,c){for(let r=0;r<H;r++)if(!b[r][c])return r;return -1}
+function cpuMove(){
+ if(gameOver)return;
+ const depth=Number(document.querySelector('#difficulty').value);
+ // Ruthless searches deeper; center-first ordering and alpha-beta pruning keep it responsive.
+ const [,col]=minimax(cloneBoard(board),depth,-Infinity,Infinity,true);
+ const chosen=col??legalCols(board)[0];if(chosen===undefined)return;
+ const result=drop(chosen,2);if(result)afterMove(2,result.row,result.col);
+ if(!gameOver){turn=1;locked=false;setStatus('Your move.','Gridmind has played. Find the next opening.');updateHUD()}
+}
+function humanMove(col){
+ if(locked||gameOver||turn!==1)return;
+ if(landingRow(col)<0){setStatus('Column full.','Choose another column.');return}
+ locked=true;const result=drop(col,1);if(!result){locked=false;return}
+ if(afterMove(1,result.row,result.col))return;
+ turn=2;setStatus('Gridmind is thinking.','Reading the board and weighing its next move.');updateHUD();
+ setTimeout(cpuMove,420);
+}
+function reset(){
+ for(const m of [...discGroup.children])discGroup.remove(m);
+ for(let r=0;r<H;r++)for(let c=0;c<W;c++){board[r][c]=0;discMeshes[r][c]=null}
+ moveCount=0;turn=1;locked=false;gameOver=false;hideToast();setStatus('Your move.','Choose a column. Connect four discs to win.');updateHUD();
+}
+document.querySelector('#restart').addEventListener('click',reset);
+function pointerToBoard(e){
+ const rect=renderer.domElement.getBoundingClientRect();pointer.x=((e.clientX-rect.left)/rect.width)*2-1;pointer.y=-((e.clientY-rect.top)/rect.height)*2+1;
+ raycaster.setFromCamera(pointer,camera);const p=new THREE.Vector3();raycaster.ray.int
